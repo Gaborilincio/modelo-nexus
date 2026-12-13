@@ -148,9 +148,9 @@ jobs:
             ${{ steps.img.outputs.nombre }}:${{ github.sha }}
 
   # ----------------------------------------------------------------------------------
-  # CD: al subir un tag de entrega (ep2, ep3), reutiliza la imagen de main ya publicada
-  # (:<sha>) y la reetiqueta con el nombre del tag.
-  # Es rápido (no recompila): si el sha no está publicado, falla aquí con mensaje claro.
+   # CD: al subir un tag de entrega (ep2, ep3, eft), reutiliza la imagen publicada
+   # y la reetiqueta. Este repositorio no siempre tiene Dockerfile en main, por lo
+   # que eft puede reutilizar la última imagen estable ep3.
   # ----------------------------------------------------------------------------------
   publicar_etiqueta:
     name: Etiquetar la imagen de main con el tag de entrega
@@ -185,8 +185,16 @@ jobs:
           fi
 
           IMAGE='ghcr.io/gaborilincio/modelo-nexus'
-          SHA="$(git rev-parse HEAD)"
-          docker buildx imagetools inspect "${IMAGE}:${SHA}"
-          docker buildx imagetools create --prefer-index=false \
-            --tag "${IMAGE}:${GITHUB_REF_NAME}" "${IMAGE}:${SHA}"
+           SHA="$(git rev-parse HEAD)"
+           SOURCE_TAG="${SHA}"
+           if ! docker buildx imagetools inspect "${IMAGE}:${SOURCE_TAG}" >/dev/null 2>&1; then
+             if [ "${GITHUB_REF_NAME}" != "eft" ]; then
+               echo "::error::La imagen ${IMAGE}:${SOURCE_TAG} no está publicada."
+               exit 1
+             fi
+             SOURCE_TAG="ep3"
+             docker buildx imagetools inspect "${IMAGE}:${SOURCE_TAG}"
+           fi
+           docker buildx imagetools create --prefer-index=false \
+             --tag "${IMAGE}:${GITHUB_REF_NAME}" "${IMAGE}:${SOURCE_TAG}"
           docker buildx imagetools inspect "${IMAGE}:${GITHUB_REF_NAME}"
