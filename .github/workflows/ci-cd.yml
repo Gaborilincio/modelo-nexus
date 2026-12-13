@@ -3,7 +3,7 @@ name: CI/CD
 on:
   push:
     branches: [main, dev]
-    tags: [ep2, ep3]   # reetiqueta la imagen ya publicada con el mismo nombre del tag
+    tags: [ep2, ep3, eft]   # reetiqueta la imagen ya publicada con el mismo nombre del tag
   pull_request:
     branches: [main, dev]
   workflow_dispatch:
